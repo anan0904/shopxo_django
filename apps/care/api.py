@@ -341,12 +341,18 @@ def order_dict(order: Order) -> dict:
     date = ""
     time_slot = ""
     staff_name = ""
+    staff_lat = 0.0
+    staff_lng = 0.0
+    staff_loc_time = ""
     if booking:
         date = booking.service_date
         slot = TimeSlot.objects.filter(id=booking.time_slot_id).first() if booking.time_slot_id else None
         time_slot = slot.label if slot else ""
         staff = Staff.objects.filter(id=booking.staff_id).first() if booking.staff_id else None
         staff_name = staff.name if staff else (booking.note or "")
+        staff_lat = float(booking.staff_lat) if booking.staff_lat else 0.0
+        staff_lng = float(booking.staff_lng) if booking.staff_lng else 0.0
+        staff_loc_time = ts_str(booking.staff_loc_time) if booking.staff_loc_time else ""
     return {
         "bookingStatus": booking.status if booking else None,
         "bookingStatusText": booking_service.booking_status_text(booking.status) if booking else "",
@@ -362,6 +368,9 @@ def order_dict(order: Order) -> dict:
         "date": date,
         "timeSlot": time_slot,
         "staffName": staff_name,
+        "staffLat": staff_lat,
+        "staffLng": staff_lng,
+        "staffLocTime": staff_loc_time,
         "comment": comment_row.content if comment_row else "",
         "createdAt": ts_str(order.add_time),
         "updatedAt": ts_str(order.collect_time or order.pay_time or order.add_time),

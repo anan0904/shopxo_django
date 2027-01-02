@@ -72,6 +72,10 @@ Page({
     } else if (o.status === 'cancelled') {
       actions.push({ key: 'again', label: '重新下单', primary: false });
     }
+    // 服务人员位置已上报（打卡/上报触发）：客户可打开地图查看服务人员位置
+    if (o.staffLocTime) {
+      actions.push({ key: 'staffLoc', label: '查看服务人员位置', primary: false });
+    }
     // 后台售后管理：最新工单状态/退款方式/拒绝原因拼成展示文案
     let aftersaleText = '';
     if (o.aftersale) {
@@ -110,6 +114,25 @@ Page({
       this.confirmAndRun(order, '申请售后', '提交后客服将在 1 个工作日内与您联系。' + daysNote, 'refundOrder', '退款申请已提交');
     }
     else if (act === 'again') this.reorder(order);
+    else if (act === 'staffLoc') this.openStaffLocation(order);
+  },
+
+  /** 客户侧查看服务人员位置：wx.openLocation 打开腾讯地图视图 */
+  openStaffLocation(order) {
+    const lat = Number(order.staffLat);
+    const lng = Number(order.staffLng);
+    if (!lat || !lng) {
+      wx.showToast({ title: '服务人员位置尚未上报', icon: 'none' });
+      return;
+    }
+    wx.openLocation({
+      latitude: lat,
+      longitude: lng,
+      name: '服务人员位置',
+      address: order.address || '',
+      scale: 14,
+      fail: function () { wx.showToast({ title: '打开地图失败', icon: 'none' }); }
+    });
   },
 
   /** 通用「二次确认 -> 调接口 -> 刷新」流程 */

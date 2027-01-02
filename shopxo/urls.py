@@ -229,6 +229,7 @@ urlpatterns = [
     path("api/staff/bookings", staff_api.staff_bookings, name="staff_bookings"),
     path("api/staff/booking/<int:booking_id>/checkin", staff_api.staff_booking_checkin, name="staff_booking_checkin"),
     path("api/staff/booking/<int:booking_id>/complete", staff_api.staff_booking_complete, name="staff_booking_complete"),
+    path("api/staff/booking/<int:booking_id>/location", staff_api.staff_booking_location, name="staff_booking_location"),
 ]
 
 handler404 = "apps.core.views.page_not_found"

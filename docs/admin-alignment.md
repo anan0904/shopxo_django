@@ -91,3 +91,16 @@ owner 决定不走方案A（原生组件白名单收窄），改为「服务端�
 - 后台页面：`/admin/booking/` 派单管理（状态筛选 tab、订单号/时段/客户/地址/履约状态/打卡时间、待派单默认选中推荐人员、派单/改派按钮）；`/admin/booking/assign/` 派单/改派；`/admin/staff/token-reset/` 重置令牌（返回新令牌供复制）；服务人员表单新增「电话」字段，新增人员自动生成 `token`（`secrets.token_urlsafe(24)`），同秒新建 key 加随机后缀防唯一键冲突（原 `st+时间戳` 同秒碰撞）。`base.html` 养老业务菜单组新增「派单管理」。
 
 验证：39 项定向脚本全绿（后台登录/派单页/增员令牌自动生成/重置落库/错凭证401/缺凭证401/规则推荐排序/派单改派/服务人员登录与预约列表含客户联系方式/非本人打卡409/非法经纬度400/打卡留痕/完成/用户finish挂钩3→4/用户先确认不越级+服务人员后完成直落4/订单详情透出履约状态/后台未登录302）；smoke_test 全绿。迁移已在开发库应用。
+
+## 批次10 增补：服务人员端导航前往 + 位置同步客户小程序（2027-01-02，owner 指定）
+
+背景：owner 指定「客户提交订单 - 服务人员 app 订单列表 - 前往 导航 - 以及位置同步到客户小程序」。
+
+落地：
+- 模型/迁移：`Booking` 新增 `staff_lat/staff_lng/staff_loc_time`（服务人员最新位置与上报时间）；迁移 `care/0003_booking_staff_location.py`。
+- 状态机 `services/booking.py`：新增 `booking_report_location`（仅指派人员、仅状态 1/2 可上报）；`booking_checkin` 打卡即同步上报一次位置（`staff_loc_time=checkin_time`），后续可手动再报刷新。
+- 服务人员端 API `apps/care/staff_api.py`：新增 `POST /api/staff/booking/<id>/location`（经纬度数值/范围校验 400、非本人/状态不符 409、成功「位置已上报」）；`_booking_dict` 新增 `customerLat/customerLng`（OrderAddress 经纬度，供 app「前往」导航）。
+- care 契约 `order_dict` 新增 `staffLat/staffLng/staffLocTime`（未上报时 0/空串）。
+- 小程序订单页 `pages/orders`：服务订单 `staffLocTime` 非空时展示「服务人员位置：<时间> 已上报」，订单操作栏新增「查看服务人员位置」动作（`wx.openLocation` 打开地图视图）。
+- 服务人员端 app carestaff-android：订单列表（状态 1/2）新增「前往客户」「上报位置」。「前往」：客户地址有坐标优先拉起高德 app `androidamap://route`，未装回落浏览器打开 `uri.amap.com/navigation` 网页导航；无坐标浏览器打开 `ditu.amap.com/search?query=地址`。「上报位置」POST GPS 到 location 端点（无定位信号时手动输入坐标，对话框与打卡共用）。
+- 验证：14 项定向脚本全绿（缺凭证401/错令牌401/非法纬度400/非数值400/上报成功落库/已完成409/打卡同步位置/bookings 含客户坐标/order_dict 透出位置/未上报为空）；smoke_test 全绿。迁移已在开发库应用。

@@ -36,6 +36,10 @@
             <text class="oe-label">服务人员：</text>
             <text>{{item.staffName}}</text>
           </view>
+          <view class="oe-row" wx:if="{{item.staffLocTime}}">
+            <text class="oe-label">服务人员位置：</text>
+            <text>{{item.staffLocTime}} 已上报</text>
+          </view>
         </view>
 
         <view class="order-extra" wx:if="{{item.address}}">

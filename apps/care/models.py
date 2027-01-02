@@ -88,6 +88,9 @@ class Booking(models.Model):
     checkin_lat = models.DecimalField(max_digits=9, decimal_places=6, default=0, verbose_name="打卡纬度")
     checkin_lng = models.DecimalField(max_digits=9, decimal_places=6, default=0, verbose_name="打卡经度")
     checkin_note = models.CharField(max_length=120, default="", verbose_name="打卡备注")
+    staff_lat = models.DecimalField(max_digits=9, decimal_places=6, default=0, verbose_name="服务人员位置-纬度")
+    staff_lng = models.DecimalField(max_digits=9, decimal_places=6, default=0, verbose_name="服务人员位置-经度")
+    staff_loc_time = models.PositiveIntegerField(default=0, verbose_name="服务人员位置上报时间")
     add_time = models.PositiveIntegerField(default=0, verbose_name="添加时间")
     upd_time = models.PositiveIntegerField(default=0, verbose_name="更新时间")
 

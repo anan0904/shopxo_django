@@ -69,9 +69,32 @@ def booking_checkin(staff: Staff, booking_id: int, lat, lng, note: str = "") -> 
     booking.checkin_lat = lat
     booking.checkin_lng = lng
     booking.checkin_note = note
+    # 打卡即上报一次服务人员位置，客户小程序可见（后续可手动再上报刷新）
+    booking.staff_lat = lat
+    booking.staff_lng = lng
+    booking.staff_loc_time = booking.checkin_time
     booking.upd_time = now_ts()
-    booking.save(update_fields=["status", "checkin_time", "checkin_lat", "checkin_lng", "checkin_note", "upd_time"])
+    booking.save(update_fields=["status", "checkin_time", "checkin_lat", "checkin_lng", "checkin_note",
+                                "staff_lat", "staff_lng", "staff_loc_time", "upd_time"])
     return ok(msg="打卡成功")
+
+
+@transaction.atomic
+def booking_report_location(staff: Staff, booking_id: int, lat, lng) -> dict:
+    """服务人员上报当前位置（已派单/已打卡可报，供客户侧查看位置）。"""
+    booking = Booking.objects.filter(id=booking_id).first()
+    if not booking:
+        return fail("预约单不存在")
+    if booking.staff_id != staff.id:
+        return fail("该预约单不属于当前服务人员")
+    if booking.status not in (1, 2):
+        return fail(f"当前履约状态「{booking_status_text(booking.status)}」不可上报位置")
+    booking.staff_lat = lat
+    booking.staff_lng = lng
+    booking.staff_loc_time = now_ts()
+    booking.upd_time = now_ts()
+    booking.save(update_fields=["staff_lat", "staff_lng", "staff_loc_time", "upd_time"])
+    return ok(msg="位置已上报")
 
 
 @transaction.atomic
